@@ -37,6 +37,46 @@
   </div>
   {% endif %}
 
+  <!-- Top KPI Summary Pills -->
+  <div class="flex flex-wrap gap-3">
+    <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-purple-100/90 dark:bg-purple-950/60 text-[#8430CE] dark:text-purple-300 text-xs font-bold shadow-sm">
+      <span class="w-2 h-2 rounded-full bg-[#8430CE]"></span>
+      {{ matches|length }} AI Matches
+    </div>
+    <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-red-100/90 dark:bg-red-950/60 text-[#D93025] dark:text-red-300 text-xs font-bold shadow-sm">
+      <span class="w-2 h-2 rounded-full bg-[#D93025]"></span>
+      {{ lost_items|length }} Lost Reports
+    </div>
+    <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-100/90 dark:bg-emerald-950/60 text-[#188038] dark:text-emerald-300 text-xs font-bold shadow-sm">
+      <span class="w-2 h-2 rounded-full bg-[#188038]"></span>
+      {{ found_items|length }} Found Reports
+    </div>
+    <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-100/90 dark:bg-blue-950/60 text-[#1A73E8] dark:text-blue-300 text-xs font-bold shadow-sm">
+      <span class="w-2 h-2 rounded-full bg-[#1A73E8]"></span>
+      {{ matches | selectattr('is_verified') | list | length }} Verified Recoveries
+    </div>
+  </div>
+
+  <!-- Live Search & Category Filter Bar -->
+  <div class="rounded-3xl bg-white/90 dark:bg-slate-900/90 p-3 sm:p-4 shadow-sm border border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row gap-3">
+    <input id="board-search" type="search" placeholder="Search items, locations, brands, or clues..."
+      class="flex-1 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1A73E8]" />
+    <select id="board-category"
+      class="rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#1A73E8]">
+      <option value="">All Categories</option>
+      <option value="Wallet">Wallet</option>
+      <option value="Keys">Keys</option>
+      <option value="Phone">Phone</option>
+      <option value="Electronics">Electronics</option>
+      <option value="Bag">Bag</option>
+      <option value="Eyewear">Eyewear</option>
+      <option value="Watch & Jewelry">Watch &amp; Jewelry</option>
+      <option value="Drinkware">Drinkware</option>
+      <option value="ID & Cards">ID &amp; Cards</option>
+      <option value="Other">Other</option>
+    </select>
+  </div>
+
   <!-- Tabs -->
   <div class="flex flex-wrap gap-2 bg-white/70 dark:bg-slate-900/70 p-2 rounded-full border border-slate-200/80 dark:border-slate-800 w-fit">
     <button type="button" data-tab="matches"
@@ -57,7 +97,9 @@
   <div id="panel-matches" class="tab-panel {% if active_tab != 'matches' %}hidden{% endif %} space-y-6">
     {% if matches %}
       {% for m in matches %}
-      <article class="rounded-3xl bg-white/95 dark:bg-slate-900 p-6 sm:p-7 shadow-md border border-slate-200/70 dark:border-slate-800 space-y-5">
+      <article class="filterable-card rounded-3xl bg-white/95 dark:bg-slate-900 p-6 sm:p-7 shadow-md border border-slate-200/70 dark:border-slate-800 space-y-5"
+        data-search="{{ (m.lost_title ~ ' ' ~ m.lost_description ~ ' ' ~ m.lost_location ~ ' ' ~ m.found_title ~ ' ' ~ m.found_description ~ ' ' ~ m.found_location) | lower }}"
+        data-category="{{ (m.lost_attributes.get('category', '') ~ ' ' ~ m.found_attributes.get('category', '')) | lower }}">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="flex items-center gap-3">
             <span class="px-4 py-1.5 rounded-full text-sm font-bold
@@ -67,9 +109,9 @@
               {{ m.overall_score }}% Match
             </span>
             {% if m.is_verified %}
-              <span class="px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-[#1A73E8] dark:bg-blue-950/60 dark:text-blue-300">Verified Owner</span>
+              <span class="px-3 py-1 rounded-full text-xs font-bold bg-[#188038] text-white">Verified Owner</span>
             {% elif m.is_locked %}
-              <span class="px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-[#D93025] dark:bg-red-950/60 dark:text-red-300">Locked (3 Strikes)</span>
+              <span class="px-3 py-1 rounded-full text-xs font-bold bg-[#D93025] text-white">Locked (3 Strikes)</span>
             {% endif %}
           </div>
 
@@ -78,13 +120,13 @@
             <button type="button"
               onclick="openVerifyModal({{ m.id }}, {{ m.challenge_question | tojson }}, {{ m.failed_attempts }})"
               class="rounded-full px-5 py-2.5 text-sm font-semibold bg-[#1A73E8] hover:bg-blue-700 text-white shadow-sm transition">
-              Verify Ownership
+              Verify Ownership to Unlock Contact
             </button>
             {% endif %}
             <button type="button"
-              onclick="openDeleteModal({{ m.found_item_id }}, {{ m.found_title | tojson }})"
-              class="rounded-full px-4 py-2 text-xs font-semibold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-red-50 hover:text-[#D93025] dark:hover:bg-red-950/40 transition">
-              Delete Found
+              onclick="openDeleteModal({{ m.found_item_id }}, {{ m.found_title | tojson }}, {{ m.found_is_demo }})"
+              class="rounded-full px-4 py-2 text-xs font-semibold border border-[#D93025] text-[#D93025] hover:bg-red-50 dark:hover:bg-red-950/40 transition">
+              Delete
             </button>
           </div>
         </div>
@@ -167,7 +209,9 @@
   <!-- Tab 2: Lost Items -->
   <div id="panel-lost" class="tab-panel {% if active_tab != 'lost' %}hidden{% endif %} grid grid-cols-1 md:grid-cols-2 gap-6">
     {% for item in lost_items %}
-      <article class="rounded-3xl bg-white/95 dark:bg-slate-900 p-6 shadow-md border border-slate-200/70 dark:border-slate-800 flex flex-col justify-between gap-4">
+      <article class="filterable-card rounded-3xl bg-white/95 dark:bg-slate-900 p-6 shadow-md border border-slate-200/70 dark:border-slate-800 flex flex-col justify-between gap-4"
+        data-search="{{ (item.title ~ ' ' ~ item.description ~ ' ' ~ item.location) | lower }}"
+        data-category="{{ item.attributes.get('category', '') | lower }}">
         <div>
           <div class="flex items-center justify-between gap-2 mb-3">
             <span class="px-3 py-1 rounded-full text-xs font-bold uppercase bg-red-100 text-[#D93025] dark:bg-red-950/60 dark:text-red-300">Lost</span>
@@ -189,9 +233,9 @@
           {% endif %}
         </div>
         <div class="flex justify-end pt-2 border-t border-slate-100 dark:border-slate-800">
-          <button type="button" onclick="openDeleteModal({{ item.id }}, {{ item.title | tojson }})"
-            class="rounded-full px-4 py-2 text-xs font-semibold border border-slate-300 dark:border-slate-700 hover:bg-red-50 hover:text-[#D93025] dark:hover:bg-red-950/40 transition">
-            Secure Delete
+          <button type="button" onclick="openDeleteModal({{ item.id }}, {{ item.title | tojson }}, {{ item.is_demo }})"
+            class="rounded-full px-4 py-2 text-xs font-semibold border border-[#D93025] text-[#D93025] hover:bg-red-50 dark:hover:bg-red-950/40 transition">
+            Delete
           </button>
         </div>
       </article>
@@ -205,7 +249,9 @@
   <!-- Tab 3: Found Items -->
   <div id="panel-found" class="tab-panel {% if active_tab != 'found' %}hidden{% endif %} grid grid-cols-1 md:grid-cols-2 gap-6">
     {% for item in found_items %}
-      <article class="rounded-3xl bg-white/95 dark:bg-slate-900 p-6 shadow-md border border-slate-200/70 dark:border-slate-800 flex flex-col justify-between gap-4">
+      <article class="filterable-card rounded-3xl bg-white/95 dark:bg-slate-900 p-6 shadow-md border border-slate-200/70 dark:border-slate-800 flex flex-col justify-between gap-4"
+        data-search="{{ (item.title ~ ' ' ~ item.description ~ ' ' ~ item.location) | lower }}"
+        data-category="{{ item.attributes.get('category', '') | lower }}">
         <div>
           <div class="flex items-center justify-between gap-2 mb-3">
             <span class="px-3 py-1 rounded-full text-xs font-bold uppercase bg-emerald-100 text-[#188038] dark:bg-emerald-950/60 dark:text-emerald-300">Found</span>
@@ -227,9 +273,9 @@
           {% endif %}
         </div>
         <div class="flex justify-end pt-2 border-t border-slate-100 dark:border-slate-800">
-          <button type="button" onclick="openDeleteModal({{ item.id }}, {{ item.title | tojson }})"
-            class="rounded-full px-4 py-2 text-xs font-semibold border border-slate-300 dark:border-slate-700 hover:bg-red-50 hover:text-[#D93025] dark:hover:bg-red-950/40 transition">
-            Secure Delete
+          <button type="button" onclick="openDeleteModal({{ item.id }}, {{ item.title | tojson }}, {{ item.is_demo }})"
+            class="rounded-full px-4 py-2 text-xs font-semibold border border-[#D93025] text-[#D93025] hover:bg-red-50 dark:hover:bg-red-950/40 transition">
+            Delete
           </button>
         </div>
       </article>
@@ -355,10 +401,10 @@
   });
 
   let currentDeleteId = null;
-  function openDeleteModal(itemId, title) {
+  function openDeleteModal(itemId, title, isDemo) {
     currentDeleteId = itemId;
     document.getElementById('delete-item-title').textContent = title;
-    document.getElementById('delete-credential').value = '';
+    document.getElementById('delete-credential').value = isDemo ? 'DEMO12' : '';
     document.getElementById('delete-feedback').classList.add('hidden');
     document.getElementById('delete-modal').classList.remove('hidden');
   }
@@ -371,8 +417,8 @@
     if (!currentDeleteId) return;
     const credential = document.getElementById('delete-credential').value;
     const fb = document.getElementById('delete-feedback');
-    const res = await fetch(`/api/items/${currentDeleteId}/delete`, {
-      method: 'POST',
+    const res = await fetch(`/api/items/${currentDeleteId}`, {
+      method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ credential })
     });
@@ -384,5 +430,26 @@
       fb.classList.remove('hidden');
     }
   });
+
+  // Live search & category filter
+  (function () {
+    const searchInput = document.getElementById('board-search');
+    const catSelect = document.getElementById('board-category');
+    function applyFilters() {
+      const q = (searchInput.value || '').trim().toLowerCase();
+      const cat = (catSelect.value || '').trim().toLowerCase();
+      document.querySelectorAll('.filterable-card').forEach(card => {
+        const hay = card.dataset.search || '';
+        const cardCat = card.dataset.category || '';
+        const matchQ = !q || hay.includes(q);
+        const matchCat = !cat || cardCat.includes(cat);
+        card.classList.toggle('hidden', !(matchQ && matchCat));
+      });
+    }
+    if (searchInput && catSelect) {
+      searchInput.addEventListener('input', applyFilters);
+      catSelect.addEventListener('change', applyFilters);
+    }
+  })();
 </script>
 {% endblock %}

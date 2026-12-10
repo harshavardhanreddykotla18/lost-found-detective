@@ -18,24 +18,51 @@
 
   <form method="post" action="{% if mode == 'lost' %}/report-lost{% else %}/report-found{% endif %}" enctype="multipart/form-data" class="space-y-6">
     <!-- Step 1: Item Details -->
-    <div class="rounded-3xl bg-white/95 dark:bg-slate-900 p-6 sm:p-8 shadow-md border border-slate-200/70 dark:border-slate-800 space-y-5">
+    <div class="rounded-3xl p-6 sm:p-8 shadow-md border space-y-5
+      {% if mode == 'lost' %}bg-red-50/60 dark:bg-red-950/20 border-red-200/80 dark:border-red-900/50{% else %}bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-200/80 dark:border-emerald-900/50{% endif %}">
       <div class="flex items-center gap-3">
         <span class="w-8 h-8 rounded-full {% if mode == 'lost' %}bg-[#D93025]{% else %}bg-[#188038]{% endif %} text-white font-bold text-sm flex items-center justify-center">1</span>
         <h2 class="font-display text-lg font-bold">Item Details &amp; Photo</h2>
       </div>
 
       <div>
-        <label for="title" class="block text-sm font-semibold mb-1.5">Item Name *</label>
+        <label for="title" class="block text-sm font-semibold mb-1.5">Item Title *</label>
         <input id="title" name="title" type="text" required maxlength="120"
           placeholder="{% if mode == 'lost' %}e.g., Navy Blue Bellroy Leather Wallet{% else %}e.g., Found Silver Sony Headphones{% endif %}"
-          class="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1A73E8]" />
+          class="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1A73E8]" />
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label for="category" class="block text-sm font-semibold mb-1.5">Category</label>
+          <select id="category" name="category"
+            class="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1A73E8]">
+            <option value="">Auto-detect with AI</option>
+            <option value="Wallet">Wallet</option>
+            <option value="Keys">Keys</option>
+            <option value="Phone">Phone</option>
+            <option value="Electronics">Electronics</option>
+            <option value="Bag">Bag</option>
+            <option value="Eyewear">Eyewear</option>
+            <option value="Watch & Jewelry">Watch &amp; Jewelry</option>
+            <option value="Drinkware">Drinkware</option>
+            <option value="ID & Cards">ID &amp; Cards</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div>
+          <label for="color_brand" class="block text-sm font-semibold mb-1.5">Color / Brand</label>
+          <input id="color_brand" name="color_brand" type="text" maxlength="80"
+            placeholder="e.g., Navy Blue / Bellroy"
+            class="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1A73E8]" />
+        </div>
       </div>
 
       <div>
         <label for="description" class="block text-sm font-semibold mb-1.5">Description &amp; Clues *</label>
         <textarea id="description" name="description" rows="3" required maxlength="2000"
           placeholder="Color, brand, model, stickers, scratches, or anything distinctive..."
-          class="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1A73E8]"></textarea>
+          class="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1A73E8]"></textarea>
       </div>
 
       <div>
@@ -87,15 +114,15 @@
         <h2 class="font-display text-lg font-bold">Ownership Verification &amp; Private Contact</h2>
       </div>
 
-      <div>
-        <label for="secret_detail" class="block text-sm font-semibold mb-1.5">
+      <div class="{% if mode == 'found' %}rounded-2xl bg-emerald-50/90 dark:bg-emerald-950/30 border-2 border-emerald-300 dark:border-emerald-700 p-4{% endif %}">
+        <label for="secret_detail" class="block text-sm font-semibold mb-1.5 {% if mode == 'found' %}text-[#188038] dark:text-emerald-300{% endif %}">
           {% if mode == 'found' %}Secret Verification Detail (Kept Confidential) *{% else %}Private Identifying Detail (Optional){% endif %}
         </label>
         <input id="secret_detail" name="secret_detail" type="text" maxlength="500" {% if mode == 'found' %}required{% endif %}
           placeholder="{% if mode == 'found' %}e.g., Gold compass pin inside card slot or dog lockscreen wallpaper{% else %}e.g., Specific sticker inside or engraved initials{% endif %}"
-          class="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1A73E8]" />
-        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
-          Never shown publicly. Used by Gemini AI to verify the true owner before revealing contact info.
+          class="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#188038]" />
+        <p class="mt-1.5 text-xs text-slate-600 dark:text-slate-300">
+          Never shown publicly. Used by Gemini AI to quiz claimants before revealing contact info.
         </p>
       </div>
 

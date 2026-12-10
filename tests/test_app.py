@@ -61,11 +61,13 @@ def test_create_lost_and_found_items_and_ai_matching():
         )
         assert bad_resp.status_code == 400
 
-        # Create Lost item with valid PNG
+        # Create Lost item with valid PNG + Category/Color/Brand
         lost_resp = client.post(
             "/report-lost",
             data={
                 "title": "Navy Bellroy Leather Wallet",
+                "category": "Wallet",
+                "color_brand": "Navy Blue / Bellroy",
                 "description": "Slim navy blue leather wallet with transit card",
                 "location": "Union Station Concourse",
                 "contact_info": "owner@example.com",
@@ -137,9 +139,9 @@ def test_three_strike_lockout_and_successful_verification():
         assert r2.status_code == 403
         assert r2.json()["attempts_remaining"] == 1
 
-        # Strike 3 -> Locked (423)
+        # Strike 3 -> Locked (429)
         r3 = client.post(f"/api/matches/{match_id}/verify", json={"answer": "yellow star"})
-        assert r3.status_code == 423
+        assert r3.status_code == 429
         assert r3.json()["locked"] is True
 
         # Even the right answer is rejected once locked
@@ -147,7 +149,7 @@ def test_three_strike_lockout_and_successful_verification():
             f"/api/matches/{match_id}/verify",
             json={"answer": "Green mountain sticker inside pocket"},
         )
-        assert r4.status_code == 423
+        assert r4.status_code == 429
         assert r4.json()["locked"] is True
 
         # Now test a fresh match with the correct answer
@@ -189,15 +191,26 @@ def test_pin_and_contact_protected_deletion_and_demo_seed():
             second_contact = items[1]["contact_info"]
 
         # Wrong PIN -> 403
-        bad_del = client.post(f"/api/items/{first_id}/delete", json={"credential": "WRONG1"})
+        bad_del = client.request("DELETE", f"/api/items/{first_id}", json={"credential": "WRONG1"})
         assert bad_del.status_code == 403
 
-        # Correct DEMO12 PIN -> 200
-        ok_pin = client.post(f"/api/items/{first_id}/delete", json={"credential": "DEMO12"})
+        # Missing item -> 404
+        missing_del = client.request("DELETE", "/api/items/999999", json={"credential": "DEMO12"})
+        assert missing_del.status_code == 404
+
+        # Correct DEMO12 PIN -> 200 and cascade-deletes matches
+        ok_pin = client.request("DELETE", f"/api/items/{first_id}", json={"credential": "DEMO12"})
         assert ok_pin.status_code == 200
         assert ok_pin.json()["deleted"] is True
 
+        with db_session() as conn:
+            remaining_for_first = conn.execute(
+                "SELECT COUNT(*) FROM matches WHERE lost_item_id = ? OR found_item_id = ?",
+                (first_id, first_id),
+            ).fetchone()[0]
+            assert remaining_for_first == 0
+
         # Correct registered contact info -> 200
-        ok_contact = client.post(f"/api/items/{second_id}/delete", json={"credential": second_contact})
+        ok_contact = client.request("DELETE", f"/api/items/{second_id}", json={"credential": second_contact})
         assert ok_contact.status_code == 200
         assert ok_contact.json()["deleted"] is True

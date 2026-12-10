@@ -124,6 +124,8 @@ def _create_item_record(
     secret_detail: str,
     contact_info: str,
     delete_pin: str,
+    category: str = "",
+    color_brand: str = "",
     latitude: float | None = None,
     longitude: float | None = None,
     image_bytes: bytes | None = None,
@@ -131,7 +133,17 @@ def _create_item_record(
     is_demo: int = 0,
 ) -> tuple[int, str]:
     """Validate, extract attributes, insert item, and compute matches."""
-    attributes = extract_attributes(title, description, image_bytes=image_bytes, image_mime=image_mime)
+    enriched_desc = description
+    if category or color_brand:
+        enriched_desc = f"{description} [Category: {category}; Color/Brand: {color_brand}]"
+    attributes = extract_attributes(title, enriched_desc, image_bytes=image_bytes, image_mime=image_mime)
+    if category and attributes.get("category") in ("", "Other"):
+        attributes["category"] = category
+    if color_brand:
+        if attributes.get("color") in ("", "Unspecified"):
+            attributes["color"] = color_brand
+        elif attributes.get("brand") in ("", "Unspecified"):
+            attributes["brand"] = color_brand
     photo_b64 = base64.b64encode(image_bytes).decode("ascii") if image_bytes else None
     now_iso = _now_iso()
 
@@ -216,6 +228,8 @@ async def _handle_report_submission(
     secret_detail: str,
     contact_info: str,
     custom_pin: str,
+    category: str,
+    color_brand: str,
     latitude: str,
     longitude: str,
     photo: UploadFile | None,
@@ -231,6 +245,8 @@ async def _handle_report_submission(
     c_secret = clean_input(secret_detail, MAX_SECRET_LEN)
     c_contact = clean_input(contact_info, MAX_CONTACT_LEN)
     c_pin = clean_input(custom_pin, MAX_PIN_LEN).upper()
+    c_cat = clean_input(category, 60)
+    c_cb = clean_input(color_brand, 80)
 
     if not c_title or not c_desc or not c_loc or not c_contact:
         raise HTTPException(status_code=400, detail="Title, description, location, and contact info are required.")
@@ -269,6 +285,8 @@ async def _handle_report_submission(
         secret_detail=c_secret,
         contact_info=c_contact,
         delete_pin=c_pin,
+        category=c_cat,
+        color_brand=c_cb,
         latitude=lat_val,
         longitude=lon_val,
         image_bytes=image_bytes,
@@ -291,6 +309,8 @@ async def submit_lost_report(
     secret_detail: str = Form(""),
     contact_info: str = Form(...),
     delete_pin: str = Form(""),
+    category: str = Form(""),
+    color_brand: str = Form(""),
     latitude: str = Form(""),
     longitude: str = Form(""),
     photo: UploadFile | None = File(None),
@@ -304,6 +324,8 @@ async def submit_lost_report(
         secret_detail=secret_detail,
         contact_info=contact_info,
         custom_pin=delete_pin,
+        category=category,
+        color_brand=color_brand,
         latitude=latitude,
         longitude=longitude,
         photo=photo,
@@ -319,6 +341,8 @@ async def submit_found_report(
     secret_detail: str = Form(""),
     contact_info: str = Form(...),
     delete_pin: str = Form(""),
+    category: str = Form(""),
+    color_brand: str = Form(""),
     latitude: str = Form(""),
     longitude: str = Form(""),
     photo: UploadFile | None = File(None),
@@ -332,6 +356,8 @@ async def submit_found_report(
         secret_detail=secret_detail,
         contact_info=contact_info,
         custom_pin=delete_pin,
+        category=category,
+        color_brand=color_brand,
         latitude=latitude,
         longitude=longitude,
         photo=photo,
@@ -499,7 +525,7 @@ async def verify_match_ownership(match_id: int, request: Request):
 
         if row["is_locked"] or row["failed_attempts"] >= MAX_VERIFY_STRIKES:
             return JSONResponse(
-                status_code=423,
+                status_code=429,
                 content={
                     "verified": False,
                     "locked": True,
@@ -550,12 +576,12 @@ async def verify_match_ownership(match_id: int, request: Request):
 
         if locked:
             return JSONResponse(
-                status_code=423,
+                status_code=429,
                 content={
                     "verified": False,
                     "locked": True,
                     "attempts_remaining": 0,
-                    "explanation": "Too many failed attempts. Ownership verification is now locked.",
+                    "explanation": "Too many failed attempts. Ownership verification is now permanently locked.",
                 },
             )
 
@@ -570,16 +596,20 @@ async def verify_match_ownership(match_id: int, request: Request):
         )
 
 
+@app.delete("/api/items/{item_id}")
 @app.post("/api/items/{item_id}/delete")
 async def delete_item_secure(item_id: int, request: Request):
     init_db()
+    credential = ""
     content_type = request.headers.get("content-type", "")
     if "application/json" in content_type:
         body = await request.json()
         credential = clean_input(str(body.get("credential", "")), MAX_CONTACT_LEN)
-    else:
+    elif "application/x-www-form-urlencoded" in content_type or "multipart/form-data" in content_type:
         form = await request.form()
         credential = clean_input(str(form.get("credential", "")), MAX_CONTACT_LEN)
+    else:
+        credential = clean_input(request.query_params.get("credential", ""), MAX_CONTACT_LEN)
 
     if not credential:
         raise HTTPException(status_code=400, detail="Delete PIN or registered contact info is required.")

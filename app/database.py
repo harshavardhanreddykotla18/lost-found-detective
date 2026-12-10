@@ -45,6 +45,11 @@ def get_connection() -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
 
     try:
+        conn.execute("PRAGMA busy_timeout=5000;")
+    except sqlite3.Error:
+        pass
+
+    try:
         conn.execute("PRAGMA journal_mode=WAL;")
     except sqlite3.Error:
         pass
