@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Lost &amp; Found Detective — AI-Powered Recovery{% endblock %}
+
+{% block content %}
+<section class="flex flex-col items-center text-center pt-4 pb-8">
+  <!-- Custom SVG Detective Magnifier & Radar Logo -->
+  <div class="mb-8 relative">
+    <div class="w-32 h-32 rounded-3xl bg-white dark:bg-slate-900 shadow-xl border border-blue-100 dark:border-slate-800 flex items-center justify-center">
+      <svg class="w-20 h-20" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Lost and Found Detective Logo">
+        <!-- Radar Rings -->
+        <circle cx="44" cy="44" r="34" stroke="#1A73E8" stroke-opacity="0.18" stroke-width="3" stroke-dasharray="6 6"/>
+        <circle cx="44" cy="44" r="24" stroke="#8430CE" stroke-opacity="0.28" stroke-width="2.5"/>
+        <!-- Radar Sweep -->
+        <path d="M44 44 L66 26 A28 28 0 0 1 71 44 Z" fill="#1A73E8" fill-opacity="0.18"/>
+        <!-- Magnifier Lens -->
+        <circle cx="44" cy="44" r="18" fill="#E8F0FE" stroke="#1A73E8" stroke-width="4.5"/>
+        <circle cx="44" cy="44" r="6" fill="#188038"/>
+        <circle cx="54" cy="35" r="3" fill="#D93025"/>
+        <!-- Magnifier Handle -->
+        <path d="M58 58 L78 78" stroke="#1A73E8" stroke-width="7" stroke-linecap="round"/>
+      </svg>
+    </div>
+  </div>
+
+  <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold tracking-wide uppercase bg-blue-100 text-[#1A73E8] dark:bg-blue-950/60 dark:text-blue-300 mb-4">
+    Gemini 2.5 Flash Multimodal Detective
+  </span>
+
+  <h1 class="font-display text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white max-w-3xl leading-tight">
+    Reunite Lost Items with <span class="text-[#1A73E8]">AI Precision</span>
+  </h1>
+  <p class="mt-4 text-lg text-slate-600 dark:text-slate-300 max-w-2xl">
+    Report lost or found belongings in seconds. Our multimodal AI matches descriptions, photos, locations, and timelines—then verifies true ownership before sharing contact details.
+  </p>
+
+  <!-- Primary Actions -->
+  <div class="mt-8 flex flex-wrap items-center justify-center gap-4">
+    <a href="/hub"
+      class="inline-flex items-center gap-2 bg-[#1A73E8] hover:bg-blue-700 text-white rounded-full px-8 py-4 font-semibold shadow-md hover:shadow-lg transition-all text-base">
+      Get Started &rarr;
+    </a>
+    <form method="post" action="/demo">
+      <button type="submit"
+        class="inline-flex items-center gap-2 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-full px-8 py-4 font-semibold shadow-md hover:shadow-lg transition-all text-base">
+        1-Click Sample Demo
+      </button>
+    </form>
+  </div>
+
+  <!-- 3-Step Visual Flow -->
+  <div class="mt-14 grid grid-cols-1 md:grid-cols-3 gap-6 w-full text-left">
+    <div class="rounded-3xl bg-white/95 dark:bg-slate-900 p-7 shadow-md border border-slate-200/70 dark:border-slate-800">
+      <div class="w-11 h-11 rounded-2xl bg-red-100 dark:bg-red-950/60 text-[#D93025] font-display font-bold flex items-center justify-center text-lg mb-4">1</div>
+      <h2 class="font-display font-bold text-xl mb-2">1. Report</h2>
+      <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+        Submit a lost or found item with an optional photo, GPS location, and a confidential verification detail.
+      </p>
+    </div>
+
+    <div class="rounded-3xl bg-white/95 dark:bg-slate-900 p-7 shadow-md border border-slate-200/70 dark:border-slate-800">
+      <div class="w-11 h-11 rounded-2xl bg-purple-100 dark:bg-purple-950/60 text-[#8430CE] font-display font-bold flex items-center justify-center text-lg mb-4">2</div>
+      <h2 class="font-display font-bold text-xl mb-2">2. Gemini AI Matches</h2>
+      <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+        Gemini 2.5 Flash extracts visual &amp; semantic clues, scoring similarity, location proximity, and time plausibility.
+      </p>
+    </div>
+
+    <div class="rounded-3xl bg-white/95 dark:bg-slate-900 p-7 shadow-md border border-slate-200/70 dark:border-slate-800">
+      <div class="w-11 h-11 rounded-2xl bg-emerald-100 dark:bg-emerald-950/60 text-[#188038] font-display font-bold flex items-center justify-center text-lg mb-4">3</div>
+      <h2 class="font-display font-bold text-xl mb-2">3. Verify &amp; Recover</h2>
+      <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+        Answer the AI's dynamic ownership challenge (protected by 3-strike lockout) to unlock private recovery contact info.
+      </p>
+    </div>
+  </div>
+</section>
+{% endblock %}

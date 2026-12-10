@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == 'lost' %}Report Lost Item{% else %}Report Found Item{% endif %} — Lost &amp; Found Detective{% endblock %}
+
+{% block content %}
+<section class="max-w-3xl mx-auto">
+  <div class="mb-6 flex items-center justify-between">
+    <div>
+      <span class="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-semibold uppercase tracking-wide
+        {% if mode == 'lost' %}bg-red-100 text-[#D93025] dark:bg-red-950/60 dark:text-red-300{% else %}bg-emerald-100 text-[#188038] dark:bg-emerald-950/60 dark:text-emerald-300{% endif %}">
+        {% if mode == 'lost' %}Lost Item Report{% else %}Found Item Report{% endif %}
+      </span>
+      <h1 class="mt-2 font-display text-3xl font-extrabold tracking-tight">
+        {% if mode == 'lost' %}Tell us what you lost{% else %}Tell us what you found{% endif %}
+      </h1>
+    </div>
+    <a href="/hub" class="text-sm font-semibold text-slate-600 dark:text-slate-300 hover:underline">&larr; Back to Hub</a>
+  </div>
+
+  <form method="post" action="{% if mode == 'lost' %}/report-lost{% else %}/report-found{% endif %}" enctype="multipart/form-data" class="space-y-6">
+    <!-- Step 1: Item Details -->
+    <div class="rounded-3xl bg-white/95 dark:bg-slate-900 p-6 sm:p-8 shadow-md border border-slate-200/70 dark:border-slate-800 space-y-5">
+      <div class="flex items-center gap-3">
+        <span class="w-8 h-8 rounded-full {% if mode == 'lost' %}bg-[#D93025]{% else %}bg-[#188038]{% endif %} text-white font-bold text-sm flex items-center justify-center">1</span>
+        <h2 class="font-display text-lg font-bold">Item Details &amp; Photo</h2>
+      </div>
+
+      <div>
+        <label for="title" class="block text-sm font-semibold mb-1.5">Item Name *</label>
+        <input id="title" name="title" type="text" required maxlength="120"
+          placeholder="{% if mode == 'lost' %}e.g., Navy Blue Bellroy Leather Wallet{% else %}e.g., Found Silver Sony Headphones{% endif %}"
+          class="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1A73E8]" />
+      </div>
+
+      <div>
+        <label for="description" class="block text-sm font-semibold mb-1.5">Description &amp; Clues *</label>
+        <textarea id="description" name="description" rows="3" required maxlength="2000"
+          placeholder="Color, brand, model, stickers, scratches, or anything distinctive..."
+          class="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1A73E8]"></textarea>
+      </div>
+
+      <div>
+        <label for="photo" class="block text-sm font-semibold mb-1.5">Photo (Optional — JPEG, PNG, WEBP up to 5 MB)</label>
+        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+          <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp"
+            class="block w-full text-sm text-slate-600 dark:text-slate-300 file:mr-4 file:py-2.5 file:px-5 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-[#1A73E8] hover:file:bg-blue-100 dark:file:bg-slate-800 dark:file:text-blue-300" />
+        </div>
+        <div id="photo-preview-wrap" class="hidden mt-4">
+          <img id="photo-preview" src="" alt="Preview" class="max-h-48 rounded-2xl border border-slate-200 dark:border-slate-700 object-cover" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Location & Time -->
+    <div class="rounded-3xl bg-white/95 dark:bg-slate-900 p-6 sm:p-8 shadow-md border border-slate-200/70 dark:border-slate-800 space-y-5">
+      <div class="flex items-center gap-3">
+        <span class="w-8 h-8 rounded-full {% if mode == 'lost' %}bg-[#D93025]{% else %}bg-[#188038]{% endif %} text-white font-bold text-sm flex items-center justify-center">2</span>
+        <h2 class="font-display text-lg font-bold">Where &amp; When</h2>
+      </div>
+
+      <div>
+        <label for="location" class="block text-sm font-semibold mb-1.5">Location *</label>
+        <div class="flex flex-col sm:flex-row gap-3">
+          <input id="location" name="location" type="text" required maxlength="200"
+            placeholder="e.g., Union Station North Concourse or Central Library 3rd Floor"
+            class="flex-1 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1A73E8]" />
+          <button type="button" id="gps-btn"
+            class="rounded-full px-5 py-3 text-sm font-semibold bg-blue-50 dark:bg-slate-800 text-[#1A73E8] dark:text-blue-300 border border-blue-200 dark:border-slate-700 hover:bg-blue-100 transition whitespace-nowrap">
+            Use My GPS
+          </button>
+        </div>
+        <p id="gps-status" class="mt-1.5 text-xs text-slate-500 dark:text-slate-400"></p>
+        <input type="hidden" id="latitude" name="latitude" value="" />
+        <input type="hidden" id="longitude" name="longitude" value="" />
+      </div>
+
+      <div>
+        <label for="event_time" class="block text-sm font-semibold mb-1.5">Approximate Date &amp; Time</label>
+        <input id="event_time" name="event_time" type="datetime-local"
+          class="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1A73E8]" />
+      </div>
+    </div>
+
+    <!-- Step 3: Verification & Private Contact -->
+    <div class="rounded-3xl bg-white/95 dark:bg-slate-900 p-6 sm:p-8 shadow-md border border-slate-200/70 dark:border-slate-800 space-y-5">
+      <div class="flex items-center gap-3">
+        <span class="w-8 h-8 rounded-full {% if mode == 'lost' %}bg-[#D93025]{% else %}bg-[#188038]{% endif %} text-white font-bold text-sm flex items-center justify-center">3</span>
+        <h2 class="font-display text-lg font-bold">Ownership Verification &amp; Private Contact</h2>
+      </div>
+
+      <div>
+        <label for="secret_detail" class="block text-sm font-semibold mb-1.5">
+          {% if mode == 'found' %}Secret Verification Detail (Kept Confidential) *{% else %}Private Identifying Detail (Optional){% endif %}
+        </label>
+        <input id="secret_detail" name="secret_detail" type="text" maxlength="500" {% if mode == 'found' %}required{% endif %}
+          placeholder="{% if mode == 'found' %}e.g., Gold compass pin inside card slot or dog lockscreen wallpaper{% else %}e.g., Specific sticker inside or engraved initials{% endif %}"
+          class="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1A73E8]" />
+        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          Never shown publicly. Used by Gemini AI to verify the true owner before revealing contact info.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label for="contact_info" class="block text-sm font-semibold mb-1.5">Private Contact Info (Email or Phone) *</label>
+          <input id="contact_info" name="contact_info" type="text" required maxlength="200"
+            placeholder="you@example.com or +1-555-0199"
+            class="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1A73E8]" />
+        </div>
+        <div>
+          <label for="delete_pin" class="block text-sm font-semibold mb-1.5">6-Char Delete PIN (Optional)</label>
+          <input id="delete_pin" name="delete_pin" type="text" maxlength="12"
+            placeholder="Auto-generated if blank"
+            class="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-[#1A73E8]" />
+        </div>
+      </div>
+    </div>
+
+    <div class="flex justify-end">
+      <button type="submit"
+        class="rounded-full px-8 py-4 font-semibold shadow-md hover:shadow-lg transition-all text-white
+        {% if mode == 'lost' %}bg-[#D93025] hover:bg-[#c5221f]{% else %}bg-[#188038] hover:bg-[#137333]{% endif %}">
+        Submit &amp; Run AI Detective &rarr;
+      </button>
+    </div>
+  </form>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const photoInput = document.getElementById('photo');
+    const previewWrap = document.getElementById('photo-preview-wrap');
+    const previewImg = document.getElementById('photo-preview');
+    if (photoInput) {
+      photoInput.addEventListener('change', function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) {
+          previewWrap.classList.add('hidden');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          previewImg.src = ev.target.result;
+          previewWrap.classList.remove('hidden');
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    const gpsBtn = document.getElementById('gps-btn');
+    const gpsStatus = document.getElementById('gps-status');
+    const locInput = document.getElementById('location');
+    const latInput = document.getElementById('latitude');
+    const lonInput = document.getElementById('longitude');
+
+    if (gpsBtn) {
+      gpsBtn.addEventListener('click', function () {
+        if (!navigator.geolocation) {
+          gpsStatus.textContent = 'Geolocation is not supported by your browser.';
+          return;
+        }
+        gpsStatus.textContent = 'Detecting coordinates...';
+        navigator.geolocation.getCurrentPosition(
+          function (pos) {
+            const lat = pos.coords.latitude.toFixed(5);
+            const lon = pos.coords.longitude.toFixed(5);
+            latInput.value = lat;
+            lonInput.value = lon;
+            if (!locInput.value.trim()) {
+              locInput.value = `GPS (${lat}, ${lon})`;
+            }
+            gpsStatus.textContent = `GPS locked: ${lat}, ${lon}`;
+          },
+          function () {
+            gpsStatus.textContent = 'Unable to retrieve GPS location. Please type your location.';
+          },
+          { timeout: 8000 }
+        );
+      });
+    }
+  })();
+</script>
+{% endblock %}

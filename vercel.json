@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "index.py": {
+      "includeFiles": "templates/**"
+    }
+  }
+}

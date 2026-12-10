@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Action Hub — Lost &amp; Found Detective{% endblock %}
+
+{% block content %}
+<section class="max-w-5xl mx-auto">
+  <div class="text-center mb-10">
+    <h1 class="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+      What would you like to do?
+    </h1>
+    <p class="mt-3 text-slate-600 dark:text-slate-300 text-base">
+      Choose a path below to report an item or inspect live AI Detective matches.
+    </p>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <!-- Coral Red: I Lost an Item -->
+    <a href="/report-lost"
+      class="group rounded-3xl bg-[#D93025] hover:bg-[#c5221f] text-white p-8 shadow-lg hover:shadow-xl transition-all flex flex-col justify-between min-h-[260px]">
+      <div>
+        <div class="w-14 h-14 rounded-2xl bg-white/20 flex items-center justify-center mb-6 group-hover:scale-105 transition-transform">
+          <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>
+          </svg>
+        </div>
+        <h2 class="font-display text-2xl font-bold mb-2">I Lost an Item</h2>
+        <p class="text-red-100 text-sm leading-relaxed">
+          File a missing item report with clues, location, and photo so our AI can scan found items.
+        </p>
+      </div>
+      <div class="mt-8">
+        <span class="inline-flex items-center gap-2 bg-white text-[#D93025] rounded-full px-6 py-3 font-semibold text-sm shadow-md">
+          Report Lost &rarr;
+        </span>
+      </div>
+    </a>
+
+    <!-- Emerald Green: I Found an Item -->
+    <a href="/report-found"
+      class="group rounded-3xl bg-[#188038] hover:bg-[#137333] text-white p-8 shadow-lg hover:shadow-xl transition-all flex flex-col justify-between min-h-[260px]">
+      <div>
+        <div class="w-14 h-14 rounded-2xl bg-white/20 flex items-center justify-center mb-6 group-hover:scale-105 transition-transform">
+          <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+          </svg>
+        </div>
+        <h2 class="font-display text-2xl font-bold mb-2">I Found an Item</h2>
+        <p class="text-emerald-100 text-sm leading-relaxed">
+          Log a discovered item with a secret verification detail to protect it from false claims.
+        </p>
+      </div>
+      <div class="mt-8">
+        <span class="inline-flex items-center gap-2 bg-white text-[#188038] rounded-full px-6 py-3 font-semibold text-sm shadow-md">
+          Report Found &rarr;
+        </span>
+      </div>
+    </a>
+
+    <!-- Royal Purple: Live Board & AI Matches -->
+    <a href="/matches"
+      class="group rounded-3xl bg-[#8430CE] hover:bg-[#7627bb] text-white p-8 shadow-lg hover:shadow-xl transition-all flex flex-col justify-between min-h-[260px] relative">
+      <div>
+        <div class="flex items-start justify-between mb-6">
+          <div class="w-14 h-14 rounded-2xl bg-white/20 flex items-center justify-center group-hover:scale-105 transition-transform">
+            <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>
+            </svg>
+          </div>
+          <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white text-[#8430CE] font-bold text-xs shadow-sm">
+            {{ match_count }} AI Matches
+          </span>
+        </div>
+        <h2 class="font-display text-2xl font-bold mb-2">Live Board &amp; AI Matches</h2>
+        <p class="text-purple-100 text-sm leading-relaxed">
+          Browse {{ lost_count }} lost &amp; {{ found_count }} found reports, inspect AI match scores, and verify ownership.
+        </p>
+      </div>
+      <div class="mt-8">
+        <span class="inline-flex items-center gap-2 bg-white text-[#8430CE] rounded-full px-6 py-3 font-semibold text-sm shadow-md">
+          Open Board &rarr;
+        </span>
+      </div>
+    </a>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,388 @@
+{% extends "base.html" %}
+{% block title %}Live Board &amp; AI Matches — Lost &amp; Found Detective{% endblock %}
+
+{% block content %}
+<section class="space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h1 class="font-display text-3xl font-extrabold tracking-tight">Live Board &amp; AI Matches</h1>
+      <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">
+        Inspect AI Detective scores, verify ownership to unlock recovery details, or manage your reports.
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-3">
+      <a href="/report-lost" class="rounded-full px-5 py-2.5 text-sm font-semibold bg-[#D93025] text-white shadow-sm hover:opacity-95 transition">+ Lost Item</a>
+      <a href="/report-found" class="rounded-full px-5 py-2.5 text-sm font-semibold bg-[#188038] text-white shadow-sm hover:opacity-95 transition">+ Found Item</a>
+    </div>
+  </div>
+
+  {% if created_pin %}
+  <div class="rounded-3xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div>
+      <p class="font-display font-bold text-[#1A73E8] dark:text-blue-300">Report Submitted &amp; Scanned by AI Detective</p>
+      <p class="text-sm text-slate-700 dark:text-slate-200 mt-0.5">
+        Save your 6-character Delete PIN to manage or remove this listing later:
+        <span class="inline-block ml-1 px-3 py-0.5 rounded-full bg-white dark:bg-slate-800 font-mono font-bold text-slate-900 dark:text-white border border-blue-200 dark:border-slate-700">{{ created_pin }}</span>
+      </p>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if demo_mode %}
+  <div class="rounded-3xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 p-5">
+    <p class="font-display font-bold text-[#8430CE] dark:text-purple-300">Sample Demo Loaded</p>
+    <p class="text-sm text-slate-700 dark:text-slate-200 mt-0.5">
+      Demo items are tagged with Delete PIN <span class="font-mono font-bold">DEMO12</span>. Try verifying ownership (hint: <em>"gold compass pin"</em> or <em>"green mountain sticker"</em>) or testing the 3-strike lockout!
+    </p>
+  </div>
+  {% endif %}
+
+  <!-- Tabs -->
+  <div class="flex flex-wrap gap-2 bg-white/70 dark:bg-slate-900/70 p-2 rounded-full border border-slate-200/80 dark:border-slate-800 w-fit">
+    <button type="button" data-tab="matches"
+      class="tab-btn rounded-full px-5 py-2.5 text-sm font-semibold transition {% if active_tab == 'matches' %}bg-[#8430CE] text-white shadow-sm{% else %}text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800{% endif %}">
+      AI High-Confidence Matches ({{ matches|length }})
+    </button>
+    <button type="button" data-tab="lost"
+      class="tab-btn rounded-full px-5 py-2.5 text-sm font-semibold transition {% if active_tab == 'lost' %}bg-[#D93025] text-white shadow-sm{% else %}text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800{% endif %}">
+      Lost Items ({{ lost_items|length }})
+    </button>
+    <button type="button" data-tab="found"
+      class="tab-btn rounded-full px-5 py-2.5 text-sm font-semibold transition {% if active_tab == 'found' %}bg-[#188038] text-white shadow-sm{% else %}text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800{% endif %}">
+      Found Items ({{ found_items|length }})
+    </button>
+  </div>
+
+  <!-- Tab 1: AI Matches -->
+  <div id="panel-matches" class="tab-panel {% if active_tab != 'matches' %}hidden{% endif %} space-y-6">
+    {% if matches %}
+      {% for m in matches %}
+      <article class="rounded-3xl bg-white/95 dark:bg-slate-900 p-6 sm:p-7 shadow-md border border-slate-200/70 dark:border-slate-800 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <span class="px-4 py-1.5 rounded-full text-sm font-bold
+              {% if m.overall_score >= 75 %}bg-emerald-100 text-[#188038] dark:bg-emerald-950/60 dark:text-emerald-300
+              {% elif m.overall_score >= 50 %}bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300
+              {% else %}bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300{% endif %}">
+              {{ m.overall_score }}% Match
+            </span>
+            {% if m.is_verified %}
+              <span class="px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-[#1A73E8] dark:bg-blue-950/60 dark:text-blue-300">Verified Owner</span>
+            {% elif m.is_locked %}
+              <span class="px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-[#D93025] dark:bg-red-950/60 dark:text-red-300">Locked (3 Strikes)</span>
+            {% endif %}
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            {% if not m.is_verified and not m.is_locked %}
+            <button type="button"
+              onclick="openVerifyModal({{ m.id }}, {{ m.challenge_question | tojson }}, {{ m.failed_attempts }})"
+              class="rounded-full px-5 py-2.5 text-sm font-semibold bg-[#1A73E8] hover:bg-blue-700 text-white shadow-sm transition">
+              Verify Ownership
+            </button>
+            {% endif %}
+            <button type="button"
+              onclick="openDeleteModal({{ m.found_item_id }}, {{ m.found_title | tojson }})"
+              class="rounded-full px-4 py-2 text-xs font-semibold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-red-50 hover:text-[#D93025] dark:hover:bg-red-950/40 transition">
+              Delete Found
+            </button>
+          </div>
+        </div>
+
+        <!-- Lost vs Found Side-by-Side -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rounded-2xl bg-red-50/70 dark:bg-red-950/20 border border-red-100 dark:border-red-900/40 p-4">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold uppercase tracking-wide text-[#D93025]">Lost Item</span>
+              {% if m.lost_is_demo %}<span class="text-xs font-mono px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-red-200 dark:border-slate-700">PIN: DEMO12</span>{% endif %}
+            </div>
+            <h3 class="font-display font-bold text-lg">{{ m.lost_title }}</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">{{ m.lost_description }}</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">Location: {{ m.lost_location }}</p>
+          </div>
+
+          <div class="rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/40 p-4">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold uppercase tracking-wide text-[#188038]">Found Item</span>
+              {% if m.found_is_demo %}<span class="text-xs font-mono px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-emerald-200 dark:border-slate-700">PIN: DEMO12</span>{% endif %}
+            </div>
+            <h3 class="font-display font-bold text-lg">{{ m.found_title }}</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">{{ m.found_description }}</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">Location: {{ m.found_location }}</p>
+          </div>
+        </div>
+
+        {% if m.is_verified and m.revealed_contact %}
+        <div class="rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 p-4">
+          <p class="text-xs font-bold uppercase text-[#1A73E8] dark:text-blue-300">Recovery Contact Unlocked</p>
+          <p class="text-sm font-semibold mt-1">{{ m.revealed_contact }}</p>
+        </div>
+        {% endif %}
+
+        <!-- Score Breakdown Meters -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span>Semantic Clues</span><span>{{ m.semantic_score }}%</span>
+            </div>
+            <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+              <div class="h-full bg-[#8430CE] rounded-full" style="width: {{ m.semantic_score }}%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span>Location Proximity</span><span>{{ m.location_score }}%</span>
+            </div>
+            <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+              <div class="h-full bg-[#1A73E8] rounded-full" style="width: {{ m.location_score }}%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span>Time Plausibility</span><span>{{ m.time_score }}%</span>
+            </div>
+            <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+              <div class="h-full bg-[#188038] rounded-full" style="width: {{ m.time_score }}%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Collapsible AI Detective Reasoning Log -->
+        <details class="rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 p-4">
+          <summary class="cursor-pointer text-sm font-semibold text-slate-800 dark:text-slate-200">
+            AI Detective Reasoning Log
+          </summary>
+          <p class="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{{ m.reasoning }}</p>
+        </details>
+      </article>
+      {% endfor %}
+    {% else %}
+      <div class="rounded-3xl bg-white/95 dark:bg-slate-900 p-10 text-center shadow-md border border-slate-200/70 dark:border-slate-800">
+        <p class="font-display font-bold text-lg">No AI matches yet</p>
+        <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">Report a lost or found item, or load the 1-Click Sample Demo from the Welcome page.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Tab 2: Lost Items -->
+  <div id="panel-lost" class="tab-panel {% if active_tab != 'lost' %}hidden{% endif %} grid grid-cols-1 md:grid-cols-2 gap-6">
+    {% for item in lost_items %}
+      <article class="rounded-3xl bg-white/95 dark:bg-slate-900 p-6 shadow-md border border-slate-200/70 dark:border-slate-800 flex flex-col justify-between gap-4">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="px-3 py-1 rounded-full text-xs font-bold uppercase bg-red-100 text-[#D93025] dark:bg-red-950/60 dark:text-red-300">Lost</span>
+            {% if item.is_demo %}
+              <span class="px-3 py-1 rounded-full text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">PIN: DEMO12</span>
+            {% endif %}
+          </div>
+          {% if item.photo_data and item.photo_mime %}
+            <img src="data:{{ item.photo_mime }};base64,{{ item.photo_data }}" alt="{{ item.title }}" class="w-full h-44 object-cover rounded-2xl mb-4" />
+          {% endif %}
+          <h3 class="font-display font-bold text-xl">{{ item.title }}</h3>
+          <p class="text-sm text-slate-600 dark:text-slate-300 mt-2">{{ item.description }}</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-3">Location: {{ item.location }}</p>
+          {% if item.attributes %}
+          <div class="mt-3 flex flex-wrap gap-1.5">
+            <span class="px-2.5 py-1 rounded-full text-xs bg-slate-100 dark:bg-slate-800">{{ item.attributes.get('category', 'Other') }}</span>
+            <span class="px-2.5 py-1 rounded-full text-xs bg-slate-100 dark:bg-slate-800">{{ item.attributes.get('color', 'Unspecified') }}</span>
+          </div>
+          {% endif %}
+        </div>
+        <div class="flex justify-end pt-2 border-t border-slate-100 dark:border-slate-800">
+          <button type="button" onclick="openDeleteModal({{ item.id }}, {{ item.title | tojson }})"
+            class="rounded-full px-4 py-2 text-xs font-semibold border border-slate-300 dark:border-slate-700 hover:bg-red-50 hover:text-[#D93025] dark:hover:bg-red-950/40 transition">
+            Secure Delete
+          </button>
+        </div>
+      </article>
+    {% else %}
+      <div class="col-span-full rounded-3xl bg-white/95 dark:bg-slate-900 p-10 text-center shadow-md">
+        <p class="text-sm text-slate-600 dark:text-slate-300">No lost items reported yet.</p>
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- Tab 3: Found Items -->
+  <div id="panel-found" class="tab-panel {% if active_tab != 'found' %}hidden{% endif %} grid grid-cols-1 md:grid-cols-2 gap-6">
+    {% for item in found_items %}
+      <article class="rounded-3xl bg-white/95 dark:bg-slate-900 p-6 shadow-md border border-slate-200/70 dark:border-slate-800 flex flex-col justify-between gap-4">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="px-3 py-1 rounded-full text-xs font-bold uppercase bg-emerald-100 text-[#188038] dark:bg-emerald-950/60 dark:text-emerald-300">Found</span>
+            {% if item.is_demo %}
+              <span class="px-3 py-1 rounded-full text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">PIN: DEMO12</span>
+            {% endif %}
+          </div>
+          {% if item.photo_data and item.photo_mime %}
+            <img src="data:{{ item.photo_mime }};base64,{{ item.photo_data }}" alt="{{ item.title }}" class="w-full h-44 object-cover rounded-2xl mb-4" />
+          {% endif %}
+          <h3 class="font-display font-bold text-xl">{{ item.title }}</h3>
+          <p class="text-sm text-slate-600 dark:text-slate-300 mt-2">{{ item.description }}</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-3">Location: {{ item.location }}</p>
+          {% if item.attributes %}
+          <div class="mt-3 flex flex-wrap gap-1.5">
+            <span class="px-2.5 py-1 rounded-full text-xs bg-slate-100 dark:bg-slate-800">{{ item.attributes.get('category', 'Other') }}</span>
+            <span class="px-2.5 py-1 rounded-full text-xs bg-slate-100 dark:bg-slate-800">{{ item.attributes.get('color', 'Unspecified') }}</span>
+          </div>
+          {% endif %}
+        </div>
+        <div class="flex justify-end pt-2 border-t border-slate-100 dark:border-slate-800">
+          <button type="button" onclick="openDeleteModal({{ item.id }}, {{ item.title | tojson }})"
+            class="rounded-full px-4 py-2 text-xs font-semibold border border-slate-300 dark:border-slate-700 hover:bg-red-50 hover:text-[#D93025] dark:hover:bg-red-950/40 transition">
+            Secure Delete
+          </button>
+        </div>
+      </article>
+    {% else %}
+      <div class="col-span-full rounded-3xl bg-white/95 dark:bg-slate-900 p-10 text-center shadow-md">
+        <p class="text-sm text-slate-600 dark:text-slate-300">No found items reported yet.</p>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Ownership Verification Modal -->
+<div id="verify-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="rounded-3xl bg-white dark:bg-slate-900 max-w-lg w-full p-7 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+    <div class="flex items-center justify-between">
+      <h2 class="font-display text-xl font-bold">Ownership Verification Challenge</h2>
+      <button type="button" onclick="closeVerifyModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+    </div>
+    <p id="verify-question" class="text-sm text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700"></p>
+    <p id="verify-strikes" class="text-xs font-semibold text-amber-600 dark:text-amber-400"></p>
+    <form id="verify-form" class="space-y-4">
+      <input id="verify-answer" type="text" required maxlength="500" placeholder="Enter your answer..."
+        class="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1A73E8]" />
+      <div id="verify-feedback" class="hidden text-sm p-3.5 rounded-2xl"></div>
+      <div class="flex justify-end gap-3">
+        <button type="button" onclick="closeVerifyModal()" class="rounded-full px-5 py-2.5 text-sm font-semibold border border-slate-300 dark:border-slate-700">Cancel</button>
+        <button type="submit" id="verify-submit" class="rounded-full px-6 py-2.5 text-sm font-semibold bg-[#1A73E8] text-white shadow-sm">Verify Answer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Secure Delete Modal -->
+<div id="delete-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="rounded-3xl bg-white dark:bg-slate-900 max-w-md w-full p-7 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+    <div class="flex items-center justify-between">
+      <h2 class="font-display text-xl font-bold">Secure Delete Item</h2>
+      <button type="button" onclick="closeDeleteModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+    </div>
+    <p class="text-sm text-slate-600 dark:text-slate-300">
+      Enter the 6-character Delete PIN or registered contact info to permanently remove <strong id="delete-item-title"></strong>.
+    </p>
+    <form id="delete-form" class="space-y-4">
+      <input id="delete-credential" type="text" required maxlength="200" placeholder="6-char PIN (e.g. DEMO12) or contact info"
+        class="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#D93025]" />
+      <div id="delete-feedback" class="hidden text-sm p-3 rounded-2xl bg-red-50 text-[#D93025] dark:bg-red-950/50 dark:text-red-300"></div>
+      <div class="flex justify-end gap-3">
+        <button type="button" onclick="closeDeleteModal()" class="rounded-full px-5 py-2.5 text-sm font-semibold border border-slate-300 dark:border-slate-700">Cancel</button>
+        <button type="submit" class="rounded-full px-6 py-2.5 text-sm font-semibold bg-[#D93025] text-white shadow-sm">Confirm Delete</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const panels = document.querySelectorAll('.tab-panel');
+    const activeColors = {
+      matches: ['bg-[#8430CE]', 'text-white', 'shadow-sm'],
+      lost: ['bg-[#D93025]', 'text-white', 'shadow-sm'],
+      found: ['bg-[#188038]', 'text-white', 'shadow-sm'],
+    };
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        panels.forEach(p => p.classList.add('hidden'));
+        document.getElementById('panel-' + target).classList.remove('hidden');
+
+        tabBtns.forEach(b => {
+          b.className = 'tab-btn rounded-full px-5 py-2.5 text-sm font-semibold transition text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800';
+        });
+        btn.className = 'tab-btn rounded-full px-5 py-2.5 text-sm font-semibold transition ' + activeColors[target].join(' ');
+      });
+    });
+  })();
+
+  let currentMatchId = null;
+  function openVerifyModal(matchId, question, failedAttempts) {
+    currentMatchId = matchId;
+    document.getElementById('verify-question').textContent = question;
+    document.getElementById('verify-answer').value = '';
+    const remaining = Math.max(0, 3 - failedAttempts);
+    document.getElementById('verify-strikes').textContent = `Attempts remaining before lockout: ${remaining} of 3`;
+    const fb = document.getElementById('verify-feedback');
+    fb.classList.add('hidden');
+    document.getElementById('verify-submit').disabled = false;
+    document.getElementById('verify-modal').classList.remove('hidden');
+  }
+  function closeVerifyModal() {
+    document.getElementById('verify-modal').classList.add('hidden');
+  }
+
+  document.getElementById('verify-form').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    if (!currentMatchId) return;
+    const answer = document.getElementById('verify-answer').value;
+    const fb = document.getElementById('verify-feedback');
+    const res = await fetch(`/api/matches/${currentMatchId}/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ answer })
+    });
+    const data = await res.json();
+    fb.classList.remove('hidden');
+    if (data.verified) {
+      fb.className = 'text-sm p-3.5 rounded-2xl bg-emerald-50 text-[#188038] dark:bg-emerald-950/50 dark:text-emerald-300';
+      fb.textContent = `Verified! Contact unlocked: ${data.contact_info}`;
+      setTimeout(() => window.location.reload(), 1200);
+    } else if (data.locked) {
+      fb.className = 'text-sm p-3.5 rounded-2xl bg-red-50 text-[#D93025] dark:bg-red-950/50 dark:text-red-300';
+      fb.textContent = data.explanation || 'Locked after 3 failed attempts.';
+      document.getElementById('verify-strikes').textContent = 'Attempts remaining: 0 of 3 (Locked)';
+      document.getElementById('verify-submit').disabled = true;
+    } else {
+      fb.className = 'text-sm p-3.5 rounded-2xl bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300';
+      fb.textContent = `${data.explanation} (${data.attempts_remaining} attempts left)`;
+      document.getElementById('verify-strikes').textContent = `Attempts remaining before lockout: ${data.attempts_remaining} of 3`;
+    }
+  });
+
+  let currentDeleteId = null;
+  function openDeleteModal(itemId, title) {
+    currentDeleteId = itemId;
+    document.getElementById('delete-item-title').textContent = title;
+    document.getElementById('delete-credential').value = '';
+    document.getElementById('delete-feedback').classList.add('hidden');
+    document.getElementById('delete-modal').classList.remove('hidden');
+  }
+  function closeDeleteModal() {
+    document.getElementById('delete-modal').classList.add('hidden');
+  }
+
+  document.getElementById('delete-form').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    if (!currentDeleteId) return;
+    const credential = document.getElementById('delete-credential').value;
+    const fb = document.getElementById('delete-feedback');
+    const res = await fetch(`/api/items/${currentDeleteId}/delete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ credential })
+    });
+    if (res.ok) {
+      window.location.reload();
+    } else {
+      const data = await res.json();
+      fb.textContent = data.detail || 'Invalid PIN or contact info.';
+      fb.classList.remove('hidden');
+    }
+  });
+</script>
+{% endblock %}
